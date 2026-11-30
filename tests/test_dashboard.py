@@ -9,7 +9,7 @@ class DashboardOpportunityTests(unittest.TestCase):
         html = DASHBOARD.read_text(encoding="utf-8")
         self.assertIn("opportunity_scan", html)
         self.assertIn("B2C / B2B / Prosumer", html)
-        self.assertIn("Первый MVP-кандидат", html)
+        self.assertIn("Портфель рыночных возможностей", html)
 
     def test_dashboard_keeps_original_horeca_competitor_section(self):
         html = DASHBOARD.read_text(encoding="utf-8")
