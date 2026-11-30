@@ -1,12 +1,12 @@
 # Digital Income Agent — Research Report
 
-Generated: 2026-11-13T13:38:27.958924+00:00
+Generated: 2026-11-30T17:16:25.641808+00:00
 
 ## Executive snapshot
 
-- New articles this run: 0
-- Relevant articles stored: 11
-- Collection errors: 0
+- New articles this run: 2
+- Relevant articles stored: 13
+- Collection errors: 1
 - Research window: approximately the last 12 months
 
 > Important: news coverage is only a discovery signal, not proof of customer demand or willingness to pay. Research now spans B2C, B2B and prosumer categories; source checks, customer evidence and validation are separate tasks.
@@ -32,7 +32,7 @@ Relevant news items stored: 1
 
 ### Wedding planning workflows
 
-Relevant news items stored: 1
+Relevant news items stored: 2
 
 #### How Wedding Planning Platforms Help Couples Stay on Budget - Caribbean National Weekly
 - Date: 2026-06-17
@@ -40,6 +40,13 @@ Relevant news items stored: 1
 - Matched topics: wedding, budget, planning
 - Search: wedding planning guest list RSVP budget vendor seating spreadsheet tool
 - Source: https://news.google.com/rss/articles/CBMipwFBVV95cUxPRHE2d3RqUjdiSmNoeURmVGUtWTMzY3V3SG5GZHJYSkZBTEVLemFDSTI2dk0zRFBDa09QNmozWHJlQjBtYmJfLUJlTG9fVWRDZlJveDY3TTc0bkxmaklWb2x6RWV0RUFPeEUwQ2ZhaGtFZzh4RmJOc3A3Z3hUS0hQVGhYcmJtWmQ0ZGNiYkNyVlhaaTlWT2QxM05oUnRkUXFrVzJydEhERQ?oc=5
+
+#### 7 best wedding planning apps for 2026 couples - Mashable
+- Date: 2026-05-29
+- Relevance score: 2
+- Matched topics: wedding, planning
+- Search: wedding planning guest list RSVP budget vendor seating spreadsheet tool
+- Source: https://news.google.com/rss/articles/CBMiYkFVX3lxTE9aNGpjMmtzajBsZ1UwUVUtT0x1WVhTUVBzYnR3UU1jQ2FTMmV3NjVhamkzUy1DVVZNc1F6TWMtVG12WlhVbjV2TEJlZ095cXhsNUtzWEZpV0J2enNTd0ljYmR3?oc=5
 
 ## B2B
 
@@ -63,7 +70,14 @@ Relevant news items stored: 2
 
 ### Small service business operations
 
-Relevant news items stored: 2
+Relevant news items stored: 3
+
+#### 8 Best Appointment Scheduling Software for 2027: My Top Picks - G2 Learn Hub
+- Date: 2026-11-23
+- Relevance score: 2
+- Matched topics: scheduling, appointment
+- Search: small service business scheduling client management recurring admin workflow software
+- Source: https://news.google.com/rss/articles/CBMiaEFVX3lxTFAycmUyR2hBMWJoX19WdnduNDRUSzlvd3VHZVV3REluWWNWYXR5UlpfMHV5MWEwS0ZGVjhVZWhQTFRXSHRPemN3MENRVVk3ODlJbzVnOC1XX0ZuZkE1bkM3anRlam9qQWhf0gF4QVVfeXFMUHFIVE9DUXg0VTZPSnZsZHFjaXUtV2gyektvemN3Y0NkLVB4ZmRJQm1pZVc3dXl1azRCcnBTc0haRzVDRnFLSG5XUzJyR25HSGZxWUJUT0l4Nk1LbHBwbkU5OFE4a2pzNVk0Z1dtVlEtRVg1TVBVLVpx?oc=5
 
 #### The Best Scheduling Tools for Small Businesses and Startups - Salesforce
 - Date: 2026-01-14

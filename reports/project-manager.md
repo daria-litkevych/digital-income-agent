@@ -1,13 +1,13 @@
 # Project Manager — Online Passive Income
 
-**Last cycle:** 2026-11-13T13:38:30.260807+00:00
+**Last cycle:** 2026-11-30T17:16:28.276025+00:00
 
-**Goal:** Build an AI-assisted Digital Product Studio that discovers, validates, designs, builds, tests, prepares and (with explicit approval) publishes digital products across B2C, B2B and prosumer markets, targeting €1,000/month within five years.
+**Goal:** Build an internal AI-assisted studio where the user is the director and agents are her team. First complete and prove the agents through the user’s own assignments; only after she explicitly confirms readiness may the studio move to online deployment or external product discovery and creation.
 
 ## Execution status
 
 - Completed: 42 | Queued: 1 | Running: 0 | Blocked: 1 | Failed: 0
-- Project Manager cycles: 82
+- Project Manager cycles: 83
 - Last task: None (no_eligible_tasks)
 
 ## Specialist registry
