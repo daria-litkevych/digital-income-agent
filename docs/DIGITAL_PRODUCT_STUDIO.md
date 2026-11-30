@@ -1,6 +1,12 @@
 # Digital Product Studio — Operating Blueprint
 
-## 1. Mission
+## 1. Mission and current operating priority
+
+The user is the studio director; the agents are her internal team. The current mission is to finish the team and prove its readiness through assignments the user gives it herself. Agents must not be published online and the studio must not return to searching for external product ideas until the user has reviewed their performance on her own assignments and explicitly confirms they are ready.
+
+Creating products for other people is a later capability of the studio, after that readiness gate. Existing product ideas and workspaces are historical artifacts, not active priorities.
+
+## 2. Long-term mission
 
 Build a portfolio of small, useful digital products. The studio discovers opportunities across B2C, B2B and prosumer segments, validates a narrow problem, builds a usable MVP, prepares a commercial listing, and learns from real customer behaviour.
 
@@ -8,7 +14,7 @@ Build a portfolio of small, useful digital products. The studio discovers opport
 **First revenue milestone:** €100–300.  
 **Cost envelope:** €0–50 initial budget; preferred recurring cost ≤€10/month.
 
-## 2. Studio vs. product teams
+## 3. Studio vs. product teams
 
 The **studio** manages the portfolio, standards, budget, research process, prioritisation and approval gates.
 
@@ -42,7 +48,7 @@ products/<product-slug>/
     metrics-plan.md
 ```
 
-## 3. Specialist roles and maturity
+## 4. Specialist roles and maturity
 
 | Role | Responsibility | Current maturity |
 |---|---|---|
@@ -57,7 +63,7 @@ products/<product-slug>/
 
 A guarded Agent Brain foundation now exists in `agent/brain.py`: central role registry, injected provider interface, structured JSON contract, offline mock default and fail-closed output validation. It is not yet fully integrated into Project Manager. The scheduled system is still deterministic, not an autonomous LLM team. Live model use remains disabled and requires explicit provider, pricing, spend caps and credential approval.
 
-## 4. Opportunity discovery framework
+## 5. Opportunity discovery framework (later phase)
 
 Search broadly, then narrow. Do not preselect a vertical.
 
@@ -75,7 +81,7 @@ Every candidate must be described as:
 7. Smallest product that could improve the job.
 8. Likely distribution channel and support burden.
 
-## 5. Evidence and scoring rules
+## 6. Evidence and scoring rules (later phase)
 
 Score candidates separately on:
 - pain intensity and recurrence;
@@ -89,7 +95,7 @@ Keep **opportunity attractiveness** separate from **evidence confidence**. Searc
 
 A candidate cannot pass validation on desk research alone. Seek direct user feedback, observed workflow demonstrations, prototype completion, pre-orders/pilot commitments or other concrete behaviour. Do not claim validation without evidence.
 
-## 6. Product lifecycle gates
+## 7. Product lifecycle gates (later phase)
 
 | Gate | Deliverable | Pass condition |
 |---|---|---|
@@ -103,7 +109,7 @@ A candidate cannot pass validation on desk research alone. Seek direct user feed
 | Publication | Approved listing | User approves exact platform, content, price and any fees |
 | Iteration | Metrics review | Decisions based on actual traffic, conversion, sales, refunds and support |
 
-## 7. Autonomy and safety boundaries
+## 8. Autonomy and safety boundaries
 
 The studio may autonomously research public information, draft artifacts, write code in the private repository, run tests and recommend decisions once those capabilities are implemented and verified.
 
@@ -116,11 +122,13 @@ It must **not** autonomously:
 
 Each external side effect requires explicit user approval. The user should be interrupted only for material business choices, access requirements, or approval gates—not minor implementation details.
 
-## 8. Immediate roadmap
+## 9. Roadmap after agent readiness
 
-1. Complete the first broad opportunity scan (initial scan is recorded in `reports/opportunity-scan.md`).
-2. Build a comparable scorecard and deep-dive the strongest three.
-3. Recommend one first MVP, including why it beats alternatives.
-4. Create a product workspace and a concrete PRD.
-5. Build and test a small working product while improving studio automation in parallel.
-6. Prepare the actual marketplace listing; request approval only at the public launch/payment gate.
+Do not start this roadmap until the director has confirmed agent readiness after reviewing results from her own assignments. Then take product discovery and external product work only when she assigns it.
+
+## 10. Current roadmap — internal agent team
+
+1. Finish the agent capabilities and coordination needed for the director's intended workflows.
+2. Let the director evaluate agents through real assignments of her choosing; capture failures and requested improvements.
+3. Fix gaps and repeat the director's evaluations until she considers the team ready.
+4. Only after the director explicitly confirms readiness, consider online deployment or external product discovery.

@@ -1,0 +1,8 @@
+{
+  "model": "qwen3.5:4b",
+  "provider": "ollama-local",
+  "input_tokens": 421,
+  "output_tokens": 311,
+  "cost_usd": 0.0,
+  "is_mock": false
+}

@@ -1,0 +1,25 @@
+{
+  "status": "draft",
+  "summary": "Audit completed for three claims based on user test feedback regarding the Save button and settings menu discovery rates.",
+  "artifact": {
+    "audit_report": [
+      {
+        "count": 2,
+        "supported": true
+      },
+      {
+        "count": 2,
+        "supported": true
+      },
+      {
+        "count": 0,
+        "supported": true
+      }
+    ]
+  },
+  "evidence": "source_text states 'Два участника также сообщили, что не сразу заметили меню настроек' and 'Ни один участник не просил показать им, как пользоваться кнопкой Save'. The claim that four participants asked about the Save button location is supported by 'четыре участника спросили, где находится кнопка Save'.",
+  "assumptions": ["The total number of participants tested is implied to be at least 4 based on the aggregate numbers provided in the source text.", "No external context exists regarding prior knowledge or testing duration beyond what is explicitly stated."],
+  "risks": ["Low risk: The audit strictly adheres to the provided source_text without inferring missing data (e.g., exact total participant count).", "Compliance ensured by excluding forbidden actions such as accessing private accounts or publishing content."],
+  "confidence": 0.95,
+  "requires_human_approval": false
+}

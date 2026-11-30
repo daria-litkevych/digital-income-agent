@@ -51,13 +51,29 @@ class MultiAgentOrchestrator:
             step_id = str(index + 1)
             if step_id in completed:
                 continue
-            result = self.runtime.run(item["role"], item["task"], {
-                **context,
-                "workflow_id": workflow_id,
-                "workflow_step": index + 1,
-                "prior_specialist_outputs": outputs,
-            })
-            if result.get("status") == "blocked":
+            try:
+                result = self.runtime.run(item["role"], item["task"], {
+                    **context,
+                    "workflow_id": workflow_id,
+                    "workflow_step": index + 1,
+                    "prior_specialist_outputs": outputs,
+                })
+            except Exception as error:
+                # Keep prior completed steps recoverable, but never promote a
+                # failed specialist response to a completed workflow step.
+                record["status"] = "blocked"
+                record["blocked_at_step"] = index + 1
+                record["failure_type"] = type(error).__name__
+                self.checkpoint_saver(store)
+                return {
+                    "status": "blocked",
+                    "workflow_id": workflow_id,
+                    "completed_steps": len(completed),
+                    "outputs": outputs,
+                    "reason": f"Specialist step {index + 1} failed validation or execution ({type(error).__name__}).",
+                    "requires_human_approval": True,
+                }
+            if result.get("status") in {"blocked", "needs_evidence"}:
                 record["status"] = "blocked"
                 record["blocked_at_step"] = index + 1
                 self.checkpoint_saver(store)
@@ -66,7 +82,7 @@ class MultiAgentOrchestrator:
                     "workflow_id": workflow_id,
                     "completed_steps": len(completed),
                     "outputs": outputs,
-                    "reason": result.get("summary", "Specialist runtime blocked."),
+                    "reason": result.get("summary", "Specialist runtime blocked or requires more evidence."),
                     "requires_human_approval": True,
                 }
             outputs[step_id] = result

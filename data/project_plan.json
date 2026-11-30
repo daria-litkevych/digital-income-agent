@@ -1,6 +1,6 @@
 {
   "name": "Online Passive Income",
-  "goal": "Build an AI-assisted Digital Product Studio that discovers, validates, designs, builds, tests, prepares and (with explicit approval) publishes digital products across B2C, B2B and prosumer markets, targeting €1,000/month within five years.",
+  "goal": "Build an internal AI-assisted studio where the user is the director and agents are her team. First complete and prove the agents through the user’s own assignments; only after she explicitly confirms readiness may the studio move to online deployment or external product discovery and creation.",
   "constraints": {
     "initial_budget_eur": 50,
     "preferred_monthly_cost_eur": 10,
@@ -1146,5 +1146,14 @@
       "validation_gate": "Observe 5–8 freelancers using the prototype; measure whether they can create and would send a change request; ask what they currently use and whether they would pay for export/templates or team features.",
       "not_validated": true
     }
+  },
+  "current_focus": "Complete and validate the internal agent team through assignments chosen and reviewed by the director.",
+  "studio_directive": {
+    "director": "The user is the studio director; agents are her internal team and report to her.",
+    "current_phase": "Agent readiness and user-directed evaluation.",
+    "evaluation_method": "The director tests agents with her own real assignments, reviews results, and directs improvements.",
+    "transition_gate": "Do not deploy agents online or resume external product opportunity research until the director explicitly confirms the agent team is ready.",
+    "later_goal": "After readiness approval, the studio may discover, validate, build and publish products for external users under the director’s instructions.",
+    "supersedes": "Earlier product discovery and product build priorities are deferred; existing product artifacts are historical and are not current assignments."
   }
 }

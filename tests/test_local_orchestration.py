@@ -93,10 +93,11 @@ class LocalOrchestrationTests(unittest.TestCase):
         orchestrator = MultiAgentOrchestrator(
             runtime, checkpoint_loader=lambda: {}, checkpoint_saver=lambda value: None,
         )
-        with self.assertRaisesRegex(BrainError, "not allowed for role"):
-            orchestrator.run("invalid-local-workflow", [
-                {"role": "market_researcher", "task": "Summarise supplied context."},
-            ], {})
+        result = orchestrator.run("invalid-local-workflow", [
+            {"role": "market_researcher", "task": "Summarise supplied context."},
+        ], {})
+        self.assertEqual(result["status"], "blocked")
+        self.assertEqual(result["completed_steps"], 0)
         self.assertEqual(mocked_urlopen.call_count, 1)
 
 

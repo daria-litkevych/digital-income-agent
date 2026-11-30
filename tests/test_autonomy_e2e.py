@@ -11,8 +11,10 @@ class ScriptedClient:
     def __init__(self, messages):
         self.messages = list(messages)
         self.calls = 0
+        self.requests = []
     def generate(self, request):
         self.calls += 1
+        self.requests.append(request)
         message = self.messages.pop(0)
         return LLMResponse(
             text=json.dumps(message), model="fake-model", provider="fake-provider",
@@ -83,8 +85,55 @@ class AutonomyE2ETests(unittest.TestCase):
         self.assertEqual(result["completed_steps"], 2)
         self.assertEqual(client.calls, 4)
         self.assertEqual(len(seen), 1)
+        research_prompt = json.loads(client.requests[0].user)
+        developer_prompt = json.loads(client.requests[2].user)
+        self.assertEqual(research_prompt["context"]["source_url"], source)
+        self.assertEqual(research_prompt["context"]["workflow_step"], 1)
+        self.assertEqual(developer_prompt["context"]["workflow_step"], 2)
+        self.assertEqual(
+            developer_prompt["context"]["prior_specialist_outputs"]["1"]["artifact"]["research_summary"]["finding"],
+            "Fixture evidence",
+        )
+        self.assertEqual(result["outputs"]["2"]["artifact"]["implementation_plan"]["files"], ["agent/demo.py"])
         self.assertEqual(store["workflows"]["offline-e2e-fixture"]["status"], "review_required")
         self.assertTrue(result["requires_human_approval"])
+
+    def test_runtime_errors_and_needs_evidence_never_complete_workflow(self):
+        scenarios = [
+            (ScriptedClient([]), "empty_response"),
+            (ScriptedClient([{"type": "final", "result": final_payload("market_researcher", {"code_patch": {"unsafe": True}})}]), "invalid_artifact"),
+            (ScriptedClient([{"type": "final", "result": final_payload("market_researcher", {}, status="needs_evidence")}]), "needs_evidence"),
+        ]
+        for client, scenario in scenarios:
+            with self.subTest(scenario=scenario):
+                store = {}
+                runtime = AgentToolRuntime(client, ToolRegistry([]), live_approved=True)
+                result = MultiAgentOrchestrator(
+                    runtime, checkpoint_loader=lambda: store,
+                    checkpoint_saver=lambda updated: store.update(updated),
+                ).run("failure-" + scenario, [
+                    {"role": "market_researcher", "task": "Review supplied evidence."},
+                ], {})
+                self.assertEqual(result["status"], "blocked")
+                self.assertEqual(result["completed_steps"], 0)
+                self.assertNotEqual(store["workflows"]["failure-" + scenario]["status"], "review_required")
+                self.assertEqual(store["workflows"]["failure-" + scenario]["completed"], {})
+
+    def test_invalid_json_is_checkpointed_as_blocked_without_completed_step(self):
+        class InvalidJSONClient:
+            def generate(self, request):
+                from agent.llm import LLMResponse
+                return LLMResponse("", "fake", "fake", 0, 0, is_mock=False)
+
+        store = {}
+        result = MultiAgentOrchestrator(
+            AgentToolRuntime(InvalidJSONClient(), ToolRegistry([]), live_approved=True),
+            checkpoint_loader=lambda: store,
+            checkpoint_saver=lambda updated: store.update(updated),
+        ).run("invalid-json", [{"role": "market_researcher", "task": "Review evidence."}], {})
+        self.assertEqual(result["status"], "blocked")
+        self.assertEqual(store["workflows"]["invalid-json"]["completed"], {})
+        self.assertEqual(store["workflows"]["invalid-json"]["failure_type"], "BrainError")
 
     def test_wrong_role_cannot_call_another_specialists_tool(self):
         client = ScriptedClient([{"type": "tool_call", "tool": "propose_patch", "arguments": {"path": "x", "content": "y"}}])

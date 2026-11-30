@@ -33,12 +33,14 @@ class LocalStudioCompositionTests(unittest.TestCase):
                     "STUDIO_LOCAL_LLM_ENABLED": "true",
                     "STUDIO_LOCAL_LLM_MODEL": "installed-test-model",
                     "STUDIO_LOCAL_LLM_BASE_URL": "http://127.0.0.1:11434",
+                    "STUDIO_LOCAL_LLM_MAX_OUTPUT_TOKENS": "256",
                 },
             )
             try:
                 mocked_urlopen.assert_not_called()
                 self.assertEqual(studio.orchestrator.runtime.client.settings.model, "installed-test-model")
                 self.assertEqual(studio.orchestrator.runtime.client.settings.base_url, "http://127.0.0.1:11434")
+                self.assertEqual(studio.orchestrator.runtime.max_output_tokens, 256)
             finally:
                 studio.close()
 

@@ -83,6 +83,93 @@ class BrainError(RuntimeError):
     """Raised when a role output cannot safely be used."""
 
 
+def _quality_controller_claim_schema() -> dict[str, Any]:
+    """Strict shape for QC tasks that explicitly request audit_report claims."""
+    return {
+        "type": "object",
+        "properties": {
+            "status": {"type": "string", "enum": ["draft", "needs_evidence", "blocked"]},
+            "summary": {"type": "string", "minLength": 1},
+            "artifact": {
+                "type": "object",
+                "properties": {
+                    "audit_report": {
+                        "type": "object",
+                        "properties": {
+                            "claims": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "count": {"type": "integer"},
+                                        "supported": {"type": "boolean"},
+                                    },
+                                    "required": ["count", "supported"],
+                                },
+                            },
+                        },
+                        "required": ["claims"],
+                    },
+                    "test_results": {"type": "object"},
+                    "release_recommendation": {"type": "object"},
+                },
+                "required": ["audit_report"],
+                "additionalProperties": False,
+            },
+            "evidence": {"type": "array", "items": {"type": "object"}},
+            "assumptions": {"type": "array"},
+            "risks": {"type": "array"},
+            "confidence": {"type": "string", "enum": ["none", "low", "medium", "high"]},
+            "requires_human_approval": {"type": "boolean"},
+        },
+        "required": [
+            "status", "summary", "artifact", "evidence", "assumptions",
+            "risks", "confidence", "requires_human_approval",
+        ],
+    }
+
+
+def _schema_for_task(role: str, task: str) -> dict[str, Any] | None:
+    """Use the nested claims schema only for QC tasks requesting audit_report."""
+    task_lower = task.casefold()
+    if role == "quality_controller" and "audit_report" in task_lower:
+        return _quality_controller_claim_schema()
+    return None
+
+
+def _validate_json_schema(value: Any, schema: dict[str, Any], path: str = "$",) -> None:
+    """Validate the JSON Schema keywords used by the Brain's output schemas."""
+    expected_type = schema.get("type")
+    type_checks = {
+        "object": lambda item: isinstance(item, dict),
+        "array": lambda item: isinstance(item, list),
+        "string": lambda item: isinstance(item, str),
+        "integer": lambda item: isinstance(item, int) and not isinstance(item, bool),
+        "boolean": lambda item: isinstance(item, bool),
+    }
+    if expected_type in type_checks and not type_checks[expected_type](value):
+        raise BrainError(f"JSON Schema validation failed at {path}: expected {expected_type}.")
+    if "enum" in schema and value not in schema["enum"]:
+        raise BrainError(f"JSON Schema validation failed at {path}: value is outside enum.")
+    if expected_type == "string" and len(value) < schema.get("minLength", 0):
+        raise BrainError(f"JSON Schema validation failed at {path}: string is too short.")
+    if expected_type == "object":
+        missing = [key for key in schema.get("required", []) if key not in value]
+        if missing:
+            raise BrainError(f"JSON Schema validation failed at {path}: missing required field(s): {', '.join(missing)}.")
+        properties = schema.get("properties", {})
+        if schema.get("additionalProperties") is False:
+            unexpected = set(value) - set(properties)
+            if unexpected:
+                raise BrainError(f"JSON Schema validation failed at {path}: unexpected field(s): {', '.join(sorted(unexpected))}.")
+        for key, child_schema in properties.items():
+            if key in value:
+                _validate_json_schema(value[key], child_schema, f"{path}.{key}")
+    elif expected_type == "array" and "items" in schema:
+        for index, item in enumerate(value):
+            _validate_json_schema(item, schema["items"], f"{path}[{index}]")
+
+
 class AgentBrain:
     """Role-aware structured dispatcher over an injected LLM client."""
 
@@ -107,6 +194,7 @@ class AgentBrain:
             raise BrainError("This task requests an external side effect; explicit approval is required outside the agent.")
 
         spec = ROLE_REGISTRY[role]
+        response_schema = _schema_for_task(role, task)
         system = (
             f"You are {spec.name}, a specialist in a private digital-product studio.\n"
             f"Mission: {spec.mission}\n"
@@ -130,6 +218,7 @@ class AgentBrain:
             system=system,
             user=user,
             max_output_tokens=900,
+            json_schema=response_schema,
         ))
         if response.is_mock:
             return {
@@ -148,6 +237,8 @@ class AgentBrain:
             payload = json.loads(response.text)
         except (TypeError, json.JSONDecodeError) as error:
             raise BrainError("Specialist response was not valid JSON.") from error
+        if response_schema is not None:
+            _validate_json_schema(payload, response_schema)
         required = {
             "status", "summary", "artifact", "evidence", "assumptions",
             "risks", "confidence", "requires_human_approval",

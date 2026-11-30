@@ -19,6 +19,7 @@ class LLMRequest:
     system: str
     user: str
     max_output_tokens: int = 512
+    json_schema: dict | None = None
 
 
 @dataclass(frozen=True)
@@ -220,8 +221,8 @@ class LocalLLMSettings:
             raise ValueError("Local model endpoint must not contain credentials, paths, query or fragment.")
         if not self.model.strip():
             raise ValueError("A locally installed model name is required; models are never downloaded automatically.")
-        if not 1 <= self.max_output_tokens <= 4000:
-            raise ValueError("Local output-token limit must be between 1 and 4000.")
+        if not 1 <= self.max_output_tokens <= 2000:
+            raise ValueError("Local output-token limit must be between 1 and 2000.")
         if not 1 <= self.max_input_characters <= 100000:
             raise ValueError("Local input-character limit must be between 1 and 100000.")
         if not 1 <= self.timeout_seconds <= 300:
@@ -253,6 +254,10 @@ class LocalOllamaClient:
                 {"role": "user", "content": request.user},
             ],
             "stream": False,
+            # Disable hidden reasoning output for local models that support it;
+            # the client consumes only message.content as the user-facing answer.
+            "think": False,
+            "format": request.json_schema or "json",
             "options": {"num_predict": request.max_output_tokens},
         }
         http_request = HTTPRequest(

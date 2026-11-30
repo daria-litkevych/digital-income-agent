@@ -85,7 +85,10 @@ def build_live_studio(
     registry = ToolRegistry(
         list(research_tools._tools.values()) + list(workspace_tools._tools.values())
     )
-    runtime = AgentToolRuntime(client, registry, live_approved=True)
+    runtime = AgentToolRuntime(
+        client, registry, live_approved=True,
+        max_output_tokens=settings.max_output_tokens,
+    )
     orchestrator = MultiAgentOrchestrator(
         runtime, checkpoint_loader=checkpoint_loader, checkpoint_saver=checkpoint_saver,
     )
@@ -123,7 +126,10 @@ def build_local_studio(
     registry = ToolRegistry(
         list(research_tools._tools.values()) + list(workspace_tools._tools.values())
     )
-    runtime = AgentToolRuntime(client, registry, live_approved=True)
+    runtime = AgentToolRuntime(
+        client, registry, live_approved=True,
+        max_output_tokens=settings.max_output_tokens,
+    )
     orchestrator = MultiAgentOrchestrator(
         runtime, checkpoint_loader=checkpoint_loader, checkpoint_saver=checkpoint_saver,
     )

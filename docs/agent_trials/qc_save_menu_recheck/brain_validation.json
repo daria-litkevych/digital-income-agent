@@ -1,0 +1,6 @@
+{
+  "status": "failed",
+  "elapsed_seconds": 29.476,
+  "error_type": "BrainError",
+  "error": "Evidence, assumptions and risks must be arrays."
+}

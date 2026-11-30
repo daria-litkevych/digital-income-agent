@@ -1,14 +1,21 @@
 # Digital Product Studio
 
-A private, low-cost project for discovering, validating, building and selling useful digital products across **B2C, B2B and prosumer** markets.
+A private studio where the user is the director and the agents are her team. The current work is to finish and prove the agent team using the user's own real assignments. Products for external users are a later studio capability, after the user confirms the agents are ready.
 
-## Business goal
+## Current priority — agent team readiness
+
+- Build and complete the internal agent studio before publishing agents online or researching what external product to make.
+- The user directs the agents and tests their readiness by giving them her own assignments.
+- Do not resume external product opportunity research, product selection, launch preparation or publication until the user has reviewed the agents on her assignments and explicitly confirms the team is ready.
+- External digital products remain a future goal of the studio, not the current task. Existing product workspaces and reports are historical artifacts and do not change this priority.
+
+## Long-term business goal
 
 Build a mostly automated digital-product portfolio targeting **€1,000/month within five years**, with an initial revenue milestone of €100–300. The operating principle is to ship simple products that solve a concrete job and are immediately usable—not generic templates or generic AI wrappers.
 
 ## Studio operating model
 
-The studio follows one product lifecycle:
+When the studio is ready and the user chooses to start an external product, that product can follow this lifecycle:
 
 1. Opportunity discovery across consumer, small-business and independent-professional markets.
 2. Evidence collection: customer pain, workarounds, competitors, substitutes, pricing and distribution.
@@ -20,7 +27,7 @@ The studio follows one product lifecycle:
 8. Explicit user approval before any public listing, payment, outreach or account change.
 9. Analytics, iteration or product retirement based on actual behaviour.
 
-The current candidates are hypotheses, not validated business opportunities. See [the opportunity scan](reports/opportunity-scan.md), [ScopeSnap competitor review](products/scopesnap/research/competitors.md) and [evidence grading rules](docs/EVIDENCE_GRADING.md).
+Previous opportunity candidates are historical hypotheses, not active assignments. See [evidence grading rules](docs/EVIDENCE_GRADING.md) for research standards.
 
 ## Current technical state — important distinction
 
@@ -35,7 +42,7 @@ The repository currently contains a **deterministic Python workflow**, not a ful
 - `dashboard/` displays project plan, task, research and finance snapshots.
 - `tests/` and GitHub Actions provide automated checks.
 
-The active phase is **Agent Brain** (see [docs/AGENT_BRAIN.md](docs/AGENT_BRAIN.md) and phase 9 in `data/project_plan.json`). It must be integrated with Project Manager, spend controls and role evaluations before we resume product expansion. The scheduled workflow still uses deterministic handlers and RSS discovery; it does not yet run autonomous LLM specialists. Web research performed in ChatGPT is not automatically performed by the scheduled repository agent. Until those are implemented and tested, the planned roles must not be described as active autonomous agents.
+The current phase is **agent team readiness and user-directed evaluation**. The guarded Agent Brain, role specialists and local-model path are implemented to varying levels, but the user must validate them through her own assignments before the team is called ready. Scheduled automation remains deterministic; local inference is opt-in, and paid inference is disabled by default. See [docs/AGENT_BRAIN.md](docs/AGENT_BRAIN.md).
 
 ## Specialist roster
 

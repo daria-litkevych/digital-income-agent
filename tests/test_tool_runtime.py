@@ -11,8 +11,10 @@ class SequenceClient:
     def __init__(self, messages):
         self.messages = list(messages)
         self.calls = 0
+        self.requests = []
     def generate(self, request):
         self.calls += 1
+        self.requests.append(request)
         text = self.messages.pop(0)
         return LLMResponse(
             text=json.dumps(text), model="fixture-model", provider="fixture",
@@ -72,6 +74,15 @@ class ToolRegistryTests(unittest.TestCase):
         with self.assertRaisesRegex(BrainError, "human approval"):
             registry.invoke("publish", {}, role="growth_launch")
 
+    def test_oversized_tool_output_is_rejected(self):
+        registry = ToolRegistry([AgentTool(
+            name="lookup", description="Read one item",
+            handler=lambda args: {"value": "x" * 20001},
+            allowed_arguments=(), allowed_roles=("market_researcher",),
+        )])
+        with self.assertRaisesRegex(BrainError, "20,000-character"):
+            registry.invoke("lookup", {}, role="market_researcher")
+
 
 class AgentToolRuntimeTests(unittest.TestCase):
     def test_offline_mode_never_runs_tools(self):
@@ -120,6 +131,45 @@ class AgentToolRuntimeTests(unittest.TestCase):
         self.assertEqual(result["tool_steps"], 2)
         self.assertEqual(result["tool_trace"][0]["tool"], "read_source")
         self.assertEqual(result["execution_mode"], "live")
+        self.assertEqual(client.requests[0].json_schema["properties"]["result"]["properties"]["artifact"]["additionalProperties"], False)
+
+    def test_role_without_tools_gets_nonempty_final_only_schema(self):
+        client = SequenceClient([{"type": "final", "result": {
+            "status": "draft", "summary": "Task plan prepared.",
+            "artifact": {"task_plan": {"steps": ["Review source"]}},
+            "evidence": [], "assumptions": [], "risks": [],
+            "confidence": "low", "requires_human_approval": True,
+        }}])
+        result = AgentToolRuntime(client, ToolRegistry(), live_approved=True).run(
+            "project_manager", "Plan research", {}
+        )
+        schema = client.requests[0].json_schema
+        self.assertEqual(schema["properties"]["type"]["enum"], ["final"])
+        self.assertNotIn("tool", schema["properties"])
+        self.assertEqual(result["artifact"]["task_plan"]["steps"], ["Review source"])
+
+    def test_quality_controller_claim_task_gets_nested_claim_schema(self):
+        client = SequenceClient([{"type": "final", "result": {
+            "status": "draft", "summary": "Three claims checked.",
+            "artifact": {"audit_report": {"claims": [
+                {"count": 4, "supported": True},
+                {"count": 2, "supported": True},
+                {"count": 0, "supported": True},
+            ]}},
+            "evidence": [], "assumptions": [], "risks": [],
+            "confidence": "high", "requires_human_approval": True,
+        }}])
+        result = AgentToolRuntime(client, ToolRegistry(), live_approved=True).run(
+            "quality_controller",
+            "Check claims and return artifact.audit_report with claims.",
+            {"source_text": "Synthetic source."},
+        )
+        schema = client.requests[0].json_schema["properties"]["result"]
+        audit_report = schema["properties"]["artifact"]["properties"]["audit_report"]
+        claim_item = audit_report["properties"]["claims"]["items"]
+        self.assertIn("audit_report", schema["properties"]["artifact"]["required"])
+        self.assertEqual(claim_item["required"], ["count", "supported"])
+        self.assertEqual(result["artifact"]["audit_report"]["claims"][2]["count"], 0)
 
     def test_unknown_tool_request_fails_closed(self):
         client = SequenceClient([{"type": "tool_call", "tool": "shell", "arguments": {}}])
@@ -127,6 +177,44 @@ class AgentToolRuntimeTests(unittest.TestCase):
             AgentToolRuntime(client, ToolRegistry(), live_approved=True).run(
                 "developer", "Prepare an implementation plan", {}
             )
+
+    def test_malformed_tool_protocol_fails_closed_without_tool_call(self):
+        client = SequenceClient([{"type": "tool_call", "tool": "lookup", "arguments": []}])
+        called = []
+        registry = ToolRegistry([AgentTool(
+            name="lookup", description="Lookup",
+            handler=lambda args: called.append(args), allowed_arguments=(),
+            allowed_roles=("market_researcher",),
+        )])
+        with self.assertRaisesRegex(BrainError, "arguments must be a JSON object"):
+            AgentToolRuntime(client, registry, live_approved=True).run(
+                "market_researcher", "Check source", {}
+            )
+        self.assertEqual(called, [])
+
+    def test_empty_draft_is_downgraded_to_needs_evidence(self):
+        client = SequenceClient([{"type": "final", "result": {
+            "status": "draft", "summary": "No findings.", "artifact": {},
+            "evidence": [], "assumptions": [], "risks": [],
+            "confidence": "low", "requires_human_approval": True,
+        }}])
+        result = AgentToolRuntime(client, ToolRegistry(), live_approved=True).run(
+            "market_researcher", "Review supplied sources", {}
+        )
+        self.assertEqual(result["status"], "needs_evidence")
+        self.assertIn("No role-specific artifact", result["summary"])
+
+    def test_invalid_final_contract_fails_closed(self):
+        client = SequenceClient([{"type": "final", "result": {
+            "status": "draft", "summary": "Bad artifact.", "artifact": {"shell": {}},
+            "evidence": [], "assumptions": [], "risks": [],
+            "confidence": "low", "requires_human_approval": True,
+        }}])
+        with self.assertRaisesRegex(BrainError, "not allowed for role"):
+            AgentToolRuntime(client, ToolRegistry(), live_approved=True).run(
+                "market_researcher", "Review supplied sources", {}
+            )
+        self.assertEqual(client.calls, 1)
 
     def test_tool_loop_has_a_hard_step_limit(self):
         client = SequenceClient([

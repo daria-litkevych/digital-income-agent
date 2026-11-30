@@ -10,7 +10,10 @@ import json
 from dataclasses import dataclass
 from typing import Any, Callable
 
-from agent.brain import AgentBrain, BrainError, ROLE_REGISTRY
+from agent.brain import (
+    AgentBrain, BrainError, ROLE_REGISTRY, _quality_controller_claim_schema,
+    _schema_for_task,
+)
 from agent.llm import LLMClient, LLMRequest, OfflineMockClient
 
 
@@ -116,6 +119,44 @@ class AgentToolRuntime:
 
         transcript: list[dict[str, Any]] = []
         spec = ROLE_REGISTRY[role]
+        available_tools = self.registry.descriptions(role=role)
+        response_types = ["final"] + (["tool_call"] if available_tools else [])
+        response_schema = {
+            "type": "object",
+            "properties": {
+                "type": {"type": "string", "enum": response_types},
+                "arguments": {"type": "object"},
+                "result": {
+                    "type": "object",
+                    "properties": {
+                        "status": {"type": "string", "enum": ["draft", "needs_evidence", "blocked"]},
+                        "summary": {"type": "string"},
+                        "artifact": {
+                            "type": "object",
+                            "properties": {name: {"type": "object"} for name in spec.allowed_outputs},
+                            "additionalProperties": False,
+                        },
+                        "evidence": {"type": "array", "items": {"type": "object"}},
+                        "assumptions": {"type": "array", "items": {"type": "string"}},
+                        "risks": {"type": "array", "items": {"type": "string"}},
+                        "confidence": {"type": "string", "enum": ["none", "low", "medium", "high"]},
+                        "requires_human_approval": {"type": "boolean", "const": True},
+                    },
+                    "required": ["status", "summary", "artifact", "evidence", "assumptions", "risks", "confidence", "requires_human_approval"],
+                    "additionalProperties": False,
+                },
+            },
+            "required": ["type"],
+            "additionalProperties": False,
+        }
+        if available_tools:
+            response_schema["properties"]["tool"] = {
+                "type": "string", "enum": [tool["name"] for tool in available_tools],
+            }
+        if _schema_for_task(role, task) is not None:
+            # Keep the tool protocol envelope, but constrain its final result
+            # with the same task-specific Quality Controller claim schema.
+            response_schema["properties"]["result"] = _quality_controller_claim_schema()
         for step in range(self.max_steps):
             prompt = {
                 "role": role,
@@ -137,9 +178,27 @@ class AgentToolRuntime:
             }
             response = self.client.generate(LLMRequest(
                 task=f"{role}:tool-step-{step + 1}:{task[:80]}",
-                system=f"You are {spec.name}. Follow the JSON tool protocol exactly.",
+                system=(
+                    f"You are {spec.name}, an agent in a digital-product studio. "
+                    "Follow the JSON protocol exactly. Return one JSON object only, without Markdown. "
+                    "For a tool call use: "
+                    '{"type":"tool_call","tool":"registered_tool_name","arguments":{}}. '
+                    "For a final answer use: "
+                    '{"type":"final","result":{"status":"needs_evidence","summary":"...","artifact":{},"evidence":[],"assumptions":[],"risks":[],"confidence":"low","requires_human_approval":true}}. '
+                    "The result object MUST contain all eight fields: status, summary, artifact, "
+                    "evidence, assumptions, risks, confidence, requires_human_approval. "
+                    "Allowed status values: draft, needs_evidence, blocked. "
+                    "Allowed confidence values: none, low, medium, high. "
+                    "Artifact must be a JSON object containing only these role-specific sections: "
+                    + ", ".join(spec.allowed_outputs)
+                    + ". For needs_evidence or blocked, artifact may be empty. "
+                    "Never invent evidence, URLs, research, prices, observations or test results. "
+                    "Use empty arrays when no evidence, assumptions or risks are available. "
+                    "Always set requires_human_approval to true."
+                ),
                 user=json.dumps(prompt, ensure_ascii=False, sort_keys=True),
                 max_output_tokens=self.max_output_tokens,
+                json_schema=response_schema,
             ))
             if response.is_mock:
                 return {
@@ -168,6 +227,18 @@ class AgentToolRuntime:
                 result = message.get("result")
                 if not isinstance(result, dict):
                     raise BrainError("Final tool-runtime result must be a JSON object.")
+
+                # Safely downgrade an empty draft instead of treating it as completed work.
+                if result.get("status") == "draft" and result.get("artifact") == {}:
+                    result = dict(result)
+                    result["status"] = "needs_evidence"
+                    summary = result.get("summary", "")
+                    if isinstance(summary, str):
+                        result["summary"] = (
+                            summary + " No role-specific artifact was produced; "
+                            "additional evidence or work is required."
+                        )
+
                 # Reuse AgentBrain's complete contract validator without making
                 # another provider request.
                 class ReplayClient:

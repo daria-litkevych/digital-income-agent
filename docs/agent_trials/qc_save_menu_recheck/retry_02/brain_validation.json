@@ -1,0 +1,6 @@
+{
+  "status": "failed",
+  "elapsed_seconds": 87.219,
+  "error_type": "BrainError",
+  "error": "Specialist response is missing required contract fields."
+}

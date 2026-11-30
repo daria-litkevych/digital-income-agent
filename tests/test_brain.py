@@ -1,8 +1,12 @@
 import json
 import unittest
+from pathlib import Path
 from dataclasses import dataclass
 
-from agent.brain import AgentBrain, BrainError, ROLE_REGISTRY, build_offline_brain
+from agent.brain import (
+    AgentBrain, BrainError, ROLE_REGISTRY, _quality_controller_claim_schema,
+    _validate_json_schema, build_offline_brain,
+)
 from agent.llm import LLMResponse
 
 
@@ -59,6 +63,60 @@ class AgentBrainTests(unittest.TestCase):
         self.assertEqual(result["execution_mode"], "live")
         self.assertEqual(result["model"], "fake-model")
         self.assertTrue(client.requests)
+
+    def test_claim_audit_task_sends_json_schema_and_validates_nested_claims(self):
+        payload = {
+            "status": "draft", "summary": "Three claims checked against the supplied text.",
+            "artifact": {"audit_report": {"claims": [
+                {"count": 4, "supported": True},
+                {"count": 2, "supported": True},
+                {"count": 0, "supported": True},
+            ]}},
+            "evidence": [], "assumptions": [], "risks": [],
+            "confidence": "high", "requires_human_approval": True,
+        }
+        client = FakeClient(json.dumps(payload))
+        result = AgentBrain(client, live_approved=True).dispatch(
+            "quality_controller",
+            "Review three claims and return artifact.audit_report with an array of claims.",
+            {"source_text": "Synthetic source."},
+        )
+        request = client.requests[0]
+        self.assertEqual(request.json_schema, _quality_controller_claim_schema())
+        self.assertEqual(len(result["artifact"]["audit_report"]["claims"]), 3)
+
+    def test_claim_audit_schema_is_scoped_to_quality_controller(self):
+        payload = {
+            "status": "draft", "summary": "Fixture result.",
+            "artifact": {"comparison": {}}, "evidence": [], "assumptions": [],
+            "risks": [], "confidence": "low", "requires_human_approval": True,
+        }
+        client = FakeClient(json.dumps(payload))
+        AgentBrain(client, live_approved=True).dispatch(
+            "business_analyst", "Review an audit_report claims request.", {}
+        )
+        self.assertIsNone(client.requests[0].json_schema)
+
+        qc_client = FakeClient(json.dumps({
+            **payload, "artifact": {"test_results": {"passed": True}},
+        }))
+        AgentBrain(qc_client, live_approved=True).dispatch(
+            "quality_controller", "Review the supplied test results.", {}
+        )
+        self.assertIsNone(qc_client.requests[0].json_schema)
+
+    def test_both_archived_quality_controller_answers_fail_claim_schema_offline(self):
+        root = Path(__file__).resolve().parents[1]
+        saved_responses = (
+            root / "docs/agent_trials/qc_save_menu_recheck/raw_model_response.txt",
+            root / "docs/agent_trials/qc_save_menu_recheck/retry_02/raw_model_response.txt",
+        )
+        schema = _quality_controller_claim_schema()
+        for response_path in saved_responses:
+            with self.subTest(response=response_path.name, run=response_path.parent.name):
+                payload = json.loads(response_path.read_text(encoding="utf-8"))
+                with self.assertRaisesRegex(BrainError, "JSON Schema validation failed"):
+                    _validate_json_schema(payload, schema)
 
     def test_live_client_is_not_called_without_explicit_approval(self):
         client = FakeClient("{}")
